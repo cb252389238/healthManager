@@ -399,6 +399,9 @@ function initPicker(name, min, max, defaultVal) {
     let startTransform = 0;
     let isDragging = false;
     let currentValue = defaultVal;
+    let lastY = 0;
+    let lastMoveTime = 0;
+    let velocity = 0;
 
     function updateDisplay(value) {
         currentValue = Math.max(min, Math.min(max, value));
@@ -409,10 +412,13 @@ function initPicker(name, min, max, defaultVal) {
         
         Array.from(container.children).forEach(span => {
             const v = parseInt(span.dataset.value);
+            const distance = Math.abs(v - currentValue);
             span.classList.toggle('active', v === currentValue);
-            span.style.opacity = Math.abs(v - currentValue) <= padding ? '1' : '0.4';
-            span.style.fontSize = v === currentValue ? '32px' : '18px';
+            span.style.opacity = distance === 0 ? '1' : distance === 1 ? '0.78' : distance === 2 ? '0.5' : '0.22';
+            span.style.transform = distance === 0 ? 'scale(1.08)' : distance === 1 ? 'scale(0.96)' : distance === 2 ? 'scale(0.9)' : 'scale(0.84)';
+            span.style.fontSize = v === currentValue ? '32px' : distance === 1 ? '21px' : '18px';
             span.style.fontWeight = v === currentValue ? '700' : '400';
+            span.style.filter = distance === 0 ? 'blur(0)' : distance === 1 ? 'blur(0.2px)' : 'blur(0.6px)';
         });
 
         updateRecordHero();
@@ -424,23 +430,50 @@ function initPicker(name, min, max, defaultVal) {
         isDragging = true;
         if (e.cancelable) e.preventDefault();
         startY = e.type.includes('touch') ? e.touches[0].clientY : e.clientY;
+        lastY = startY;
+        lastMoveTime = Date.now();
+        velocity = 0;
         startTransform = -(currentValue - min) * itemHeight + getCenterOffset();
         container.style.transition = 'none';
+        scroller.closest('.picker-item')?.classList.add('dragging');
     }
 
     function drag(e) {
         if (!isDragging) return;
         if (e.cancelable) e.preventDefault();
         const currentY = e.type.includes('touch') ? e.touches[0].clientY : e.clientY;
+        const now = Date.now();
+        const deltaTime = Math.max(now - lastMoveTime, 1);
         const delta = currentY - startY;
         const newTransform = startTransform + delta;
         const newValue = Math.round((-(newTransform - getCenterOffset()) / itemHeight) + min);
+
+        velocity = (currentY - lastY) / deltaTime;
+        lastY = currentY;
+        lastMoveTime = now;
+
+        const pickerItem = scroller.closest('.picker-item');
+        if (pickerItem) {
+            const floatOffset = Math.max(-6, Math.min(6, -velocity * 10));
+            pickerItem.style.transform = `translateY(${floatOffset - 2}px)`;
+        }
+
         updateDisplay(newValue);
     }
 
     function endDrag() {
+        if (!isDragging) return;
         isDragging = false;
-        container.style.transition = 'transform 0.3s ease-out';
+        const inertialSteps = Math.round(Math.max(-2, Math.min(2, velocity * 9)));
+        const targetValue = Math.max(min, Math.min(max, currentValue - inertialSteps));
+
+        container.style.transition = 'transform 0.52s cubic-bezier(0.22, 1.12, 0.24, 1)';
+        const pickerItem = scroller.closest('.picker-item');
+        if (pickerItem) {
+            pickerItem.classList.remove('dragging');
+            pickerItem.style.transform = '';
+        }
+        updateDisplay(targetValue);
     }
 
     scroller.addEventListener('mousedown', startDrag);
@@ -467,10 +500,13 @@ function updatePickerPosition(name, value) {
     
     Array.from(container.children).forEach(span => {
         const v = parseInt(span.dataset.value);
+        const distance = Math.abs(v - currentValue);
         span.classList.toggle('active', v === currentValue);
-        span.style.opacity = Math.abs(v - currentValue) <= padding ? '1' : '0.4';
-        span.style.fontSize = v === currentValue ? '32px' : '18px';
+        span.style.opacity = distance === 0 ? '1' : distance === 1 ? '0.78' : distance === 2 ? '0.5' : '0.22';
+        span.style.transform = distance === 0 ? 'scale(1.08)' : distance === 1 ? 'scale(0.96)' : distance === 2 ? 'scale(0.9)' : 'scale(0.84)';
+        span.style.fontSize = v === currentValue ? '32px' : distance === 1 ? '21px' : '18px';
         span.style.fontWeight = v === currentValue ? '700' : '400';
+        span.style.filter = distance === 0 ? 'blur(0)' : distance === 1 ? 'blur(0.2px)' : 'blur(0.6px)';
     });
 
     updateRecordHero();

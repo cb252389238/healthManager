@@ -1083,6 +1083,7 @@ body.record-theme-active .nav-item svg {
     background: linear-gradient(180deg, #fafdff 0%, #eef8ff 100%);
     border: 1px solid rgba(126, 188, 236, 0.24);
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 8px 18px rgba(83, 165, 220, 0.08);
+    transition: transform 0.22s ease, box-shadow 0.22s ease, border-color 0.22s ease;
 }
 
 .picker-label {
@@ -1101,6 +1102,7 @@ body.record-theme-active .nav-item svg {
 .picker-wrapper {
     position: relative;
     height: 132px;
+    overflow: hidden;
 }
 
 .picker-wrapper::before {
@@ -1114,6 +1116,22 @@ body.record-theme-active .nav-item svg {
     background: linear-gradient(90deg, rgba(103, 210, 255, 0.22), rgba(69, 167, 255, 0.18));
     border: 1px solid rgba(99, 191, 244, 0.28);
     box-shadow: inset 0 0 20px rgba(105, 201, 245, 0.12);
+    transition: transform 0.22s ease, box-shadow 0.22s ease, background 0.22s ease;
+    z-index: 2;
+    pointer-events: none;
+    animation: picker-slot-breathe 1.8s ease-in-out infinite;
+}
+
+.picker-wrapper::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: 14px;
+    background:
+        linear-gradient(180deg, rgba(250, 253, 255, 0.96) 0%, rgba(250, 253, 255, 0.72) 16%, rgba(250, 253, 255, 0) 34%),
+        linear-gradient(0deg, rgba(250, 253, 255, 0.96) 0%, rgba(250, 253, 255, 0.72) 16%, rgba(250, 253, 255, 0) 34%);
+    z-index: 3;
+    pointer-events: none;
 }
 
 .picker-scroller {
@@ -1123,6 +1141,19 @@ body.record-theme-active .nav-item svg {
     cursor: grab;
     touch-action: none;
     user-select: none;
+    z-index: 1;
+}
+
+.picker-item.dragging {
+    transform: translateY(-2px) scale(1.01);
+    border-color: rgba(78, 175, 238, 0.34);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.95), 0 18px 34px rgba(83, 165, 220, 0.18);
+}
+
+.picker-item.dragging .picker-wrapper::before {
+    transform: scale(1.04);
+    background: linear-gradient(90deg, rgba(111, 220, 255, 0.28), rgba(78, 175, 238, 0.24));
+    box-shadow: inset 0 0 24px rgba(105, 201, 245, 0.18), 0 0 0 7px rgba(111, 220, 255, 0.1);
 }
 
 .picker-scroller:active {
@@ -1136,7 +1167,8 @@ body.record-theme-active .nav-item svg {
     display: flex;
     flex-direction: column;
     align-items: center;
-    transition: transform 0.1s ease-out;
+    will-change: transform;
+    transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .picker-values span {
@@ -1145,15 +1177,49 @@ body.record-theme-active .nav-item svg {
     font-size: 22px;
     color: rgba(84, 122, 158, 0.72);
     font-weight: 500;
-    transition: color 0.15s ease, transform 0.15s ease, text-shadow 0.15s ease;
+    transform-origin: center center;
+    transition: color 0.18s ease, transform 0.18s ease, text-shadow 0.18s ease, opacity 0.18s ease, filter 0.18s ease;
+    filter: blur(0.2px);
 }
 
 .picker-values span.active {
     color: #177fe0;
     font-weight: 700;
     font-size: 32px;
-    transform: scale(1.08);
-    text-shadow: none;
+    transform: scale(1.08) translateZ(0);
+    text-shadow: 0 6px 18px rgba(82, 165, 229, 0.18);
+    filter: blur(0);
+    animation: picker-active-breathe 1.8s ease-in-out infinite;
+}
+
+@keyframes picker-active-breathe {
+    0% {
+        transform: scale(1.06) translateZ(0);
+        text-shadow: 0 4px 14px rgba(82, 165, 229, 0.12);
+    }
+    50% {
+        transform: scale(1.1) translateZ(0);
+        text-shadow: 0 8px 22px rgba(82, 165, 229, 0.24);
+    }
+    100% {
+        transform: scale(1.06) translateZ(0);
+        text-shadow: 0 4px 14px rgba(82, 165, 229, 0.12);
+    }
+}
+
+@keyframes picker-slot-breathe {
+    0% {
+        box-shadow: inset 0 0 16px rgba(105, 201, 245, 0.1);
+        background: linear-gradient(90deg, rgba(103, 210, 255, 0.2), rgba(69, 167, 255, 0.16));
+    }
+    50% {
+        box-shadow: inset 0 0 24px rgba(105, 201, 245, 0.18), 0 0 0 4px rgba(111, 220, 255, 0.06);
+        background: linear-gradient(90deg, rgba(111, 220, 255, 0.28), rgba(78, 175, 238, 0.22));
+    }
+    100% {
+        box-shadow: inset 0 0 16px rgba(105, 201, 245, 0.1);
+        background: linear-gradient(90deg, rgba(103, 210, 255, 0.2), rgba(69, 167, 255, 0.16));
+    }
 }
 
 .picker-range {
