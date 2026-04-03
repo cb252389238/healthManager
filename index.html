@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>健康管家</title>
+    <link rel="stylesheet" href="styles.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+</head>
+<body>
+    <div class="header">
+        <div class="header-title">健康管家</div>
+        <div class="header-subtitle">每日记录与趋势追踪</div>
+    </div>
+
+    <div class="container">
+        <div id="page-home" class="page active">
+            <div class="page-intro">
+                <div class="page-intro-badge">Health Overview</div>
+                <h2>今日血压概览</h2>
+                <p>查看最近一次测量与近 30 天平均状态，快速了解身体变化。</p>
+            </div>
+            <div class="card">
+                <div class="card-title">最近血压</div>
+                <div id="recent-data">
+                    <div class="no-data-tips">暂无数据，请先记录血压</div>
+                </div>
+            </div>
+            <div class="card">
+                <div class="card-title">平均血压（近30天）</div>
+                <div id="avg-data">
+                    <div class="no-data-tips">暂无足够数据</div>
+                </div>
+            </div>
+        </div>
+
+        <div id="page-record" class="page page-record-theme">
+            <div class="record-form">
+                <div class="form-header">
+                    <div class="form-icon">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M22 12h-4l-3 9L9 3l-3 9H2"/>
+                        </svg>
+                    </div>
+                    <h2>记录血压</h2>
+                    <p>清爽医疗风界面，滑动选择本次测量结果</p>
+                </div>
+
+                <div class="record-hero">
+                    <div class="record-hero-label">今日健康记录</div>
+                    <div class="record-hero-value" id="record-hero-value">120<span>/80</span></div>
+                    <div class="record-hero-subtitle" id="record-hero-subtitle">心率 80 bpm，选择收缩压、舒张压与心率后即可保存</div>
+                    <div class="record-hero-status" id="record-hero-status">状态：正常</div>
+                </div>
+                
+                <div class="picker-container">
+                    <div class="picker-row">
+                        <div class="picker-item">
+                            <div class="picker-label">收缩压</div>
+                            <div class="picker-unit">mmHg</div>
+                            <div class="picker-wrapper">
+                                <div class="picker-scroller" id="scroller-systolic" data-name="systolic" data-min="90" data-max="250" data-value="120">
+                                    <div class="picker-values" id="values-systolic"></div>
+                                </div>
+                            </div>
+                            <div class="picker-range">90-250</div>
+                        </div>
+                        
+                        <div class="picker-item">
+                            <div class="picker-label">舒张压</div>
+                            <div class="picker-unit">mmHg</div>
+                            <div class="picker-wrapper">
+                                <div class="picker-scroller" id="scroller-diastolic" data-name="diastolic" data-min="30" data-max="140" data-value="80">
+                                    <div class="picker-values" id="values-diastolic"></div>
+                                </div>
+                            </div>
+                            <div class="picker-range">30-140</div>
+                        </div>
+                        
+                        <div class="picker-item">
+                            <div class="picker-label">心率</div>
+                            <div class="picker-unit">bpm</div>
+                            <div class="picker-wrapper">
+                                <div class="picker-scroller" id="scroller-heartrate" data-name="heartrate" data-min="30" data-max="200" data-value="80">
+                                    <div class="picker-values" id="values-heartrate"></div>
+                                </div>
+                            </div>
+                            <div class="picker-range">30-200</div>
+                        </div>
+                    </div>
+                </div>
+                
+                <button class="btn btn-save" id="btn-save">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M19 21H5a2 2 0 01-2-2V5a2 2 0 012-2h11l5 5v11a2 2 0 01-2 2z"/>
+                        <polyline points="17,21 17,13 7,13 7,21"/>
+                        <polyline points="7,3 7,8 15,8"/>
+                    </svg>
+                    保存记录
+                </button>
+            </div>
+        </div>
+
+        <div id="page-analysis" class="page">
+            <div class="page-intro">
+                <div class="page-intro-badge">Trend Analysis</div>
+                <h2>血压趋势分析</h2>
+                <p>按时间范围查看收缩压、舒张压与心率的变化走势。</p>
+            </div>
+            <div class="card">
+                <div class="time-selector">
+                    <button class="time-btn active" data-range="week">周</button>
+                    <button class="time-btn" data-range="month">月</button>
+                    <button class="time-btn" data-range="halfyear">半年</button>
+                    <button class="time-btn" data-range="year">一年</button>
+                    <button class="time-btn" data-range="custom">自定义</button>
+                </div>
+                <div class="custom-range" id="custom-range">
+                    <input type="date" id="date-start">
+                    <input type="date" id="date-end">
+                </div>
+                <div class="chart-container">
+                    <canvas id="bp-chart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <div id="page-data" class="page">
+            <div class="page-intro">
+                <div class="page-intro-badge">Data Center</div>
+                <h2>健康数据管理</h2>
+                <p>导出、导入和浏览历史记录，方便长期保存与回顾。</p>
+            </div>
+            <div class="data-header">
+                <button class="btn btn-secondary" id="btn-export">导出数据</button>
+                <button class="btn btn-secondary" id="btn-import">导入数据</button>
+                <input type="file" id="file-import" accept=".csv" style="display: none;">
+            </div>
+            <div id="record-list"></div>
+            <div class="loading" id="loading" style="display: none;">加载中...</div>
+            <div class="empty-state" id="empty" style="display: none;">暂无数据</div>
+        </div>
+    </div>
+
+    <div class="bottom-nav">
+        <div class="nav-item active" data-page="home">
+            <svg viewBox="0 0 24 24" fill="currentColor"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg>
+            <span>首页</span>
+        </div>
+        <div class="nav-item" data-page="record">
+            <svg viewBox="0 0 24 24" fill="currentColor"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-5 14H7v-2h7v2zm3-4H7v-2h10v2zm0-4H7V7h10v2z"/></svg>
+            <span>记录</span>
+        </div>
+        <div class="nav-item" data-page="analysis">
+            <svg viewBox="0 0 24 24" fill="currentColor"><path d="M3.5 18.49l6-6.01 4 4L22 6.92l-1.41-1.41-7.09 7.97-4-4L2 16.99z"/></svg>
+            <span>分析</span>
+        </div>
+        <div class="nav-item" data-page="data">
+            <svg viewBox="0 0 24 24" fill="currentColor"><path d="M20 6h-8l-2-2H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2zm0 12H4V8h16v10z"/></svg>
+            <span>数据</span>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="modal-import">
+        <div class="modal">
+            <div class="modal-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M12 3v12"/>
+                    <path d="M7 10l5 5 5-5"/>
+                    <path d="M5 21h14"/>
+                </svg>
+            </div>
+            <div class="modal-title">导入健康数据</div>
+            <div class="modal-content">导入后将覆盖当前记录，系统会先自动备份现有数据，方便你随时恢复。</div>
+            <div class="modal-note">建议确认 CSV 内容无误后再继续导入。</div>
+            <div class="modal-buttons">
+                <button class="btn btn-secondary" id="btn-cancel-import">暂不导入</button>
+                <button class="btn" id="btn-confirm-import">确认导入</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="success-toast" id="success-toast">
+        <span class="success-toast-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M20 6L9 17l-5-5"/>
+            </svg>
+        </span>
+        <span class="success-toast-text">记录保存成功</span>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>
