@@ -1,4 +1,5 @@
 const CSV_FILE = 'blood_pressure.csv';
+const CSV_BACKUP_PREFIX = 'blood_pressure_backup_';
 const STORAGE_KEY = 'health_manager_records';
 let records = [];
 let currentPage = 0;
@@ -15,18 +16,54 @@ function isCapacitor() {
     return window.Capacitor && window.Capacitor.isNative;
 }
 
-function init() {
-    loadData();
+function isCapacitorFilesystemReady() {
+    return !!(window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.Filesystem);
+}
+
+function getCapacitorDataDirectory() {
+    return window.Capacitor?.Plugins?.Filesystem?.Directory?.Data;
+}
+
+function getCapacitorExportDirectory() {
+    return window.Capacitor?.Plugins?.Filesystem?.Directory?.Documents;
+}
+
+function getExportFileName() {
+    const now = new Date();
+    const yyyy = now.getFullYear();
+    const mm = String(now.getMonth() + 1).padStart(2, '0');
+    const dd = String(now.getDate()).padStart(2, '0');
+    const hh = String(now.getHours()).padStart(2, '0');
+    const mi = String(now.getMinutes()).padStart(2, '0');
+    return `blood_pressure_export_${yyyy}${mm}${dd}_${hh}${mi}.csv`;
+}
+
+function getExportLocationText() {
+    return isCapacitor() ? '安卓公共文档目录（Documents，可在文件管理器中查看）' : '浏览器默认下载目录';
+}
+
+function renderExportTip() {
+    const exportTip = document.getElementById('data-export-tip');
+    if (!exportTip) return;
+
+    const fileExample = getExportFileName();
+    const exportLocationText = getExportLocationText();
+    exportTip.innerHTML = `导出文件名会自动带日期，例如 <code>${fileExample}</code>。导出目录：<code>${exportLocationText}</code>。${isCapacitor() ? '安卓端导出后，请在系统分享面板中选择保存位置。' : ''}`;
+}
+
+async function init() {
+    await loadData();
     setupNavigation();
     setupRecordForm();
     setupAnalysis();
     setupDataPage();
+    renderExportTip();
     renderHomePage();
 }
 
-function loadData() {
+async function loadData() {
     if (isCapacitor()) {
-        loadDataFromFile();
+        await loadDataFromFile();
         return;
     }
     try {
@@ -41,9 +78,16 @@ function loadData() {
 
 async function loadDataFromFile() {
     try {
+        if (!isCapacitorFilesystemReady()) {
+            records = [];
+            return;
+        }
+
         const { Filesystem } = window.Capacitor.Plugins;
+        const directory = getCapacitorDataDirectory();
         const result = await Filesystem.readFile({
-            path: CSV_FILE
+            path: CSV_FILE,
+            directory
         });
         let text = '';
         if (result.data) {
@@ -59,14 +103,15 @@ async function loadDataFromFile() {
         }
         records = parseCSV(text);
     } catch (e) {
-        records = [];
+        records = await loadBundledCsvSeed();
+        await ensurePrimaryCsvFile();
     }
     backupToLocalStorage();
 }
 
 function saveData() {
     if (isCapacitor()) {
-        saveDataToFile();
+        backupToLocalStorage();
         return;
     }
     try {
@@ -78,11 +123,15 @@ function saveData() {
 
 async function saveDataToFile() {
     try {
+        if (!isCapacitorFilesystemReady()) return;
+
         const { Filesystem } = window.Capacitor.Plugins;
+        const directory = getCapacitorDataDirectory();
         const csv = toCSV(records);
         await Filesystem.writeFile({
             path: CSV_FILE,
             data: csv,
+            directory,
             encoding: 'utf8'
         });
     } catch (e) {
@@ -91,10 +140,44 @@ async function saveDataToFile() {
     backupToLocalStorage();
 }
 
+async function ensurePrimaryCsvFile() {
+    if (!isCapacitorFilesystemReady()) return;
+
+    const { Filesystem } = window.Capacitor.Plugins;
+    const directory = getCapacitorDataDirectory();
+
+    await Filesystem.writeFile({
+        path: CSV_FILE,
+        data: toCSV(records),
+        directory,
+        encoding: 'utf8'
+    });
+}
+
+async function loadBundledCsvSeed() {
+    try {
+        const response = await fetch(CSV_FILE, { cache: 'no-store' });
+        if (!response.ok) return [];
+
+        const text = await response.text();
+        const parsed = parseCSV(text);
+        return parsed;
+    } catch (e) {
+        return [];
+    }
+}
+
 function backupToLocalStorage() {
     try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
     } catch (e) {}
+}
+
+async function persistRecords() {
+    saveData();
+    if (isCapacitor()) {
+        await saveDataToFile();
+    }
 }
 
 function parseCSV(text) {
@@ -293,7 +376,7 @@ function setupRecordForm() {
     initPicker('heartrate', 30, 200, document.getElementById('scroller-heartrate').dataset.value || 80);
     updateRecordHero();
 
-    document.getElementById('btn-save').addEventListener('click', () => {
+    document.getElementById('btn-save').addEventListener('click', async () => {
         const systolic = parseInt(document.getElementById('scroller-systolic').dataset.value);
         const diastolic = parseInt(document.getElementById('scroller-diastolic').dataset.value);
         const heartrate = parseInt(document.getElementById('scroller-heartrate').dataset.value);
@@ -308,7 +391,7 @@ function setupRecordForm() {
         records.push({ date: dateStr, diastolic, systolic, heartrate });
         records.sort((a, b) => new Date(a.date) - new Date(b.date));
 
-        saveData();
+        await persistRecords();
 
         document.getElementById('scroller-systolic').dataset.value = 120;
         document.getElementById('scroller-diastolic').dataset.value = 80;
@@ -829,9 +912,12 @@ function setupDataPage() {
             showToast('暂无数据可导出', 'info');
             return;
         }
+
+        const exportFileName = getExportFileName();
+        const exportLocationText = getExportLocationText();
         
         if (isCapacitor()) {
-            await exportDataForCapacitor();
+            await exportDataForCapacitor(exportFileName, exportLocationText);
             return;
         }
         
@@ -840,9 +926,10 @@ function setupDataPage() {
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
-        a.download = 'blood_pressure_export.csv';
+        a.download = exportFileName;
         a.click();
         URL.revokeObjectURL(url);
+        showToast(`导出成功：${exportFileName}，目录：${exportLocationText}`, 'success');
     });
 
     document.getElementById('btn-import').addEventListener('click', () => {
@@ -875,19 +962,21 @@ function setupDataPage() {
         if (!pendingImportData) return;
 
         const timestamp = new Date().getTime();
-        const backupName = `blood_pressure_backup_${timestamp}.csv`;
+        const backupName = `${CSV_BACKUP_PREFIX}${timestamp}.csv`;
 
         if (isCapacitor()) {
             const { Filesystem } = window.Capacitor.Plugins;
+            const directory = getCapacitorDataDirectory();
             const currentData = toCSV(records);
             await Filesystem.writeFile({
                 path: backupName,
                 data: currentData,
+                directory,
                 encoding: 'utf8'
             });
             
             records = pendingImportData;
-            saveData();
+            await persistRecords();
             
             document.getElementById('modal-import').classList.remove('show');
             pendingImportData = null;
@@ -907,7 +996,7 @@ function setupDataPage() {
         URL.revokeObjectURL(url);
 
         records = pendingImportData;
-        saveData();
+        await persistRecords();
 
         document.getElementById('modal-import').classList.remove('show');
         pendingImportData = null;
@@ -917,14 +1006,16 @@ function setupDataPage() {
     });
 }
 
-async function exportDataForCapacitor() {
+async function exportDataForCapacitor(exportFileName, exportLocationText) {
     try {
         const { Filesystem, Share } = window.Capacitor.Plugins;
+        const directory = getCapacitorExportDirectory();
         const csv = toCSV(records);
         
         const result = await Filesystem.writeFile({
-            path: 'blood_pressure_export.csv',
+            path: exportFileName,
             data: csv,
+            directory,
             encoding: 'utf8'
         });
         
@@ -934,6 +1025,7 @@ async function exportDataForCapacitor() {
             url: result.uri,
             dialogTitle: '分享血压数据'
         });
+        showToast(`导出成功：${exportFileName}，目录：${exportLocationText}。请在系统分享面板选择保存位置`, 'success');
     } catch (e) {
         showToast('导出失败: ' + e.message, 'error');
     }

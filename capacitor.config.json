@@ -1,0 +1,9 @@
+{
+  "appId": "com.cb.healthmanager",
+  "appName": "健康管家",
+  "webDir": "dist",
+  "bundledWebRuntime": false,
+  "android": {
+    "allowMixedContent": true
+  }
+}

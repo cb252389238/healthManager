@@ -603,6 +603,25 @@ body.record-theme-active .nav-item svg {
     font-size: 14px;
 }
 
+.data-export-tip {
+    margin-bottom: 16px;
+    padding: 12px 14px;
+    border-radius: 16px;
+    background: linear-gradient(180deg, #ffffff 0%, #f5fbff 100%);
+    border: 1px solid rgba(117, 205, 255, 0.22);
+    color: #6f8fad;
+    font-size: 13px;
+    line-height: 1.6;
+}
+
+.data-export-tip code {
+    color: #2f88df;
+    font-weight: 700;
+    background: rgba(103, 210, 255, 0.1);
+    padding: 2px 6px;
+    border-radius: 8px;
+}
+
 #record-list {
     display: flex;
     flex-direction: column;
