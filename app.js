@@ -7,6 +7,10 @@ let chart = null;
 let pendingImportData = null;
 let toastTimer = null;
 
+if (window.Chart && window.ChartZoom) {
+    Chart.register(window.ChartZoom);
+}
+
 function isCapacitor() {
     return window.Capacitor && window.Capacitor.isNative;
 }
@@ -217,6 +221,12 @@ function syncGlobalTheme(page) {
 function renderHomePage() {
     const recentContainer = document.getElementById('recent-data');
     const avgContainer = document.getElementById('avg-data');
+    const recentCard = document.getElementById('home-recent-card');
+    const avgCard = document.getElementById('home-avg-card');
+
+    const homeStatusClasses = ['normal', 'elevated', 'grade-1', 'grade-2', 'grade-3', 'isolated-systolic', 'isolated-diastolic'];
+    recentCard?.classList.remove(...homeStatusClasses);
+    avgCard?.classList.remove(...homeStatusClasses);
 
     if (records.length === 0) {
         recentContainer.innerHTML = '<div class="home-empty-card"><div class="no-data-tips">暂无数据，请先记录血压</div></div>';
@@ -226,6 +236,7 @@ function renderHomePage() {
 
     const recent = records[records.length - 1];
     const status = getStatus(recent.diastolic, recent.systolic, recent.heartrate);
+    recentCard?.classList.add(status.class);
 
     recentContainer.innerHTML = `
         <div class="home-hero-card ${status.class}">
@@ -253,6 +264,7 @@ function renderHomePage() {
         const avgSystolic = Math.round(recentRecords.reduce((a, b) => a + b.systolic, 0) / recentRecords.length);
         const avgHeartrate = Math.round(recentRecords.reduce((a, b) => a + b.heartrate, 0) / recentRecords.length);
         const avgStatus = getStatus(avgDiastolic, avgSystolic, avgHeartrate);
+        avgCard?.classList.add(avgStatus.class);
 
         avgContainer.innerHTML = `
             <div class="home-summary-card ${avgStatus.class}">
@@ -515,6 +527,7 @@ function updatePickerPosition(name, value) {
 function setupAnalysis() {
     const timeBtns = document.querySelectorAll('.time-btn');
     const customRange = document.getElementById('custom-range');
+    const resetZoomBtn = document.getElementById('btn-reset-zoom');
 
     timeBtns.forEach(btn => {
         btn.addEventListener('click', () => {
@@ -526,12 +539,19 @@ function setupAnalysis() {
             } else {
                 customRange.classList.remove('show');
             }
+            resetZoomBtn?.classList.remove('show');
             renderChart();
         });
     });
 
     document.getElementById('date-start').addEventListener('change', renderChart);
     document.getElementById('date-end').addEventListener('change', renderChart);
+
+    resetZoomBtn?.addEventListener('click', () => {
+        if (!chart) return;
+        chart.resetZoom();
+        resetZoomBtn.classList.remove('show');
+    });
 }
 
 function getDateRange() {
@@ -562,6 +582,7 @@ function getDateRange() {
 
 function renderChart() {
     const { start, end } = getDateRange();
+    const resetZoomBtn = document.getElementById('btn-reset-zoom');
     const filtered = records.filter(r => {
         const d = new Date(r.date);
         return d >= start && d <= end;
@@ -586,6 +607,7 @@ function renderChart() {
     }
 
     if (filtered.length === 0) {
+        resetZoomBtn?.classList.remove('show');
         chart = new Chart(ctx, {
             type: 'line',
             data: { labels: [], datasets: [] },
@@ -731,6 +753,34 @@ function renderChart() {
                             const unit = context.dataset.label === '心率' ? 'bpm' : 'mmHg';
                             return `${context.dataset.label} ${context.parsed.y} ${unit}`;
                         }
+                    }
+                },
+                zoom: {
+                    limits: {
+                        x: { minRange: 3 }
+                    },
+                    onZoomComplete() {
+                        resetZoomBtn?.classList.add('show');
+                    },
+                    onPanComplete() {
+                        resetZoomBtn?.classList.add('show');
+                    },
+                    pan: {
+                        enabled: true,
+                        mode: 'x',
+                        modifierKey: null
+                    },
+                    zoom: {
+                        wheel: {
+                            enabled: true
+                        },
+                        pinch: {
+                            enabled: true
+                        },
+                        drag: {
+                            enabled: false
+                        },
+                        mode: 'x'
                     }
                 }
             },

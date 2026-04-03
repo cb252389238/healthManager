@@ -164,39 +164,41 @@ body.record-theme-active .header {
     background: linear-gradient(145deg, #ffffff 0%, #f8fdff 100%);
 }
 
+#home-recent-card.normal,
+#home-avg-card.normal {
+    background: linear-gradient(180deg, #f8fffb 0%, #f0fff6 100%);
+}
+
+#home-recent-card.elevated,
+#home-avg-card.elevated {
+    background: linear-gradient(180deg, #fffdf7 0%, #fff7e8 100%);
+}
+
+#home-recent-card.grade-1,
+#home-recent-card.isolated-systolic,
+#home-recent-card.isolated-diastolic,
+#home-avg-card.grade-1,
+#home-avg-card.isolated-systolic,
+#home-avg-card.isolated-diastolic {
+    background: linear-gradient(180deg, #fff8f8 0%, #fff1f1 100%);
+}
+
+#home-recent-card.grade-2,
+#home-avg-card.grade-2 {
+    background: linear-gradient(180deg, #fff4f4 0%, #ffebeb 100%);
+}
+
+#home-recent-card.grade-3,
+#home-avg-card.grade-3 {
+    background: linear-gradient(180deg, #ffefef 0%, #ffe4e4 100%);
+}
+
 .home-empty-card {
     padding: 6px 0;
 }
 
 .home-hero-card {
     padding: 8px 2px 2px;
-}
-
-.home-hero-card.normal {
-    background: linear-gradient(180deg, #f8fffb 0%, #f0fff6 100%);
-    border-radius: 22px;
-}
-
-.home-hero-card.elevated {
-    background: linear-gradient(180deg, #fffdf7 0%, #fff7e8 100%);
-    border-radius: 22px;
-}
-
-.home-hero-card.grade-1,
-.home-hero-card.isolated-systolic,
-.home-hero-card.isolated-diastolic {
-    background: linear-gradient(180deg, #fff8f8 0%, #fff1f1 100%);
-    border-radius: 22px;
-}
-
-.home-hero-card.grade-2 {
-    background: linear-gradient(180deg, #fff4f4 0%, #ffebeb 100%);
-    border-radius: 22px;
-}
-
-.home-hero-card.grade-3 {
-    background: linear-gradient(180deg, #ffefef 0%, #ffe4e4 100%);
-    border-radius: 22px;
 }
 
 .home-hero-top {
@@ -537,6 +539,40 @@ body.record-theme-active .nav-item svg {
 
 .custom-range.show {
     display: flex;
+}
+
+.chart-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 12px;
+}
+
+.chart-gesture-tip {
+    display: inline-flex;
+    align-items: center;
+    padding: 8px 12px;
+    border-radius: 999px;
+    background: #edf8ff;
+    color: #5d8ab3;
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.btn-chart-reset {
+    width: auto;
+    min-width: 96px;
+    padding: 10px 14px;
+    font-size: 13px;
+    display: none;
+}
+
+.btn-chart-reset.show {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
 }
 
 .custom-range input {

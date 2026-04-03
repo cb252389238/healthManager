@@ -6,6 +6,8 @@
     <title>健康管家</title>
     <link rel="stylesheet" href="styles.css">
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/hammerjs@2.0.8/hammer.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-zoom@2.0.1/dist/chartjs-plugin-zoom.min.js"></script>
 </head>
 <body>
     <div class="header">
@@ -20,13 +22,13 @@
                 <h2>今日血压概览</h2>
                 <p>查看最近一次测量与近 30 天平均状态，快速了解身体变化。</p>
             </div>
-            <div class="card">
+            <div class="card" id="home-recent-card">
                 <div class="card-title">最近血压</div>
                 <div id="recent-data">
                     <div class="no-data-tips">暂无数据，请先记录血压</div>
                 </div>
             </div>
-            <div class="card">
+            <div class="card" id="home-avg-card">
                 <div class="card-title">平均血压（近30天）</div>
                 <div id="avg-data">
                     <div class="no-data-tips">暂无足够数据</div>
@@ -118,6 +120,10 @@
                 <div class="custom-range" id="custom-range">
                     <input type="date" id="date-start">
                     <input type="date" id="date-end">
+                </div>
+                <div class="chart-toolbar">
+                    <div class="chart-gesture-tip">双指缩放，左右拖动</div>
+                    <button class="btn btn-secondary btn-chart-reset" id="btn-reset-zoom">重置缩放</button>
                 </div>
                 <div class="chart-container">
                     <canvas id="bp-chart"></canvas>
