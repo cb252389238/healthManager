@@ -25,7 +25,7 @@ function getCapacitorDataDirectory() {
 }
 
 function getCapacitorExportDirectory() {
-    return window.Capacitor?.Plugins?.Filesystem?.Directory?.Documents;
+    return window.Capacitor?.Plugins?.Filesystem?.Directory?.Downloads;
 }
 
 function getExportFileName() {
@@ -35,11 +35,11 @@ function getExportFileName() {
     const dd = String(now.getDate()).padStart(2, '0');
     const hh = String(now.getHours()).padStart(2, '0');
     const mi = String(now.getMinutes()).padStart(2, '0');
-    return `blood_pressure_export_${yyyy}${mm}${dd}_${hh}${mi}.csv`;
+    return `健康管家${yyyy}${mm}${dd}${hh}${mi}.csv`;
 }
 
 function getExportLocationText() {
-    return isCapacitor() ? '安卓公共文档目录（Documents，可在文件管理器中查看）' : '浏览器默认下载目录';
+    return isCapacitor() ? '/storage/emulated/0/Download' : '浏览器默认下载目录';
 }
 
 function renderExportTip() {
@@ -48,7 +48,7 @@ function renderExportTip() {
 
     const fileExample = getExportFileName();
     const exportLocationText = getExportLocationText();
-    exportTip.innerHTML = `导出文件名会自动带日期，例如 <code>${fileExample}</code>。导出目录：<code>${exportLocationText}</code>。${isCapacitor() ? '安卓端导出后，请在系统分享面板中选择保存位置。' : ''}`;
+    exportTip.innerHTML = `导出文件名为 <code>${fileExample}</code>，保存路径：<code>${exportLocationText}</code>。${isCapacitor() ? '可直接在手机文件管理器的 Download 文件夹中查看。' : ''}`;
 }
 
 async function init() {
@@ -408,7 +408,12 @@ function setupRecordForm() {
         }
 
         const now = new Date();
-        const dateStr = now.toISOString().replace('T', ' ').substring(0, 16);
+        const yyyy = now.getFullYear();
+        const mm = String(now.getMonth() + 1).padStart(2, '0');
+        const dd = String(now.getDate()).padStart(2, '0');
+        const hh = String(now.getHours()).padStart(2, '0');
+        const mi = String(now.getMinutes()).padStart(2, '0');
+        const dateStr = `${yyyy}-${mm}-${dd} ${hh}:${mi}`;
         records.push({ date: dateStr, diastolic, systolic, heartrate });
         records.sort((a, b) => new Date(a.date) - new Date(b.date));
 
@@ -1029,24 +1034,18 @@ function setupDataPage() {
 
 async function exportDataForCapacitor(exportFileName, exportLocationText) {
     try {
-        const { Filesystem, Share } = window.Capacitor.Plugins;
+        const { Filesystem } = window.Capacitor.Plugins;
         const directory = getCapacitorExportDirectory();
         const csv = toCSV(records);
         
-        const result = await Filesystem.writeFile({
+        await Filesystem.writeFile({
             path: exportFileName,
             data: csv,
             directory,
             encoding: 'utf8'
         });
         
-        await Share.share({
-            title: '导出血压数据',
-            text: '血压数据导出',
-            url: result.uri,
-            dialogTitle: '分享血压数据'
-        });
-        showToast(`导出成功：${exportFileName}，目录：${exportLocationText}。请在系统分享面板选择保存位置`, 'success');
+        showToast(`导出成功：${exportFileName}，文件已保存至：${exportLocationText}`, 'success');
     } catch (e) {
         showToast('导出失败: ' + e.message, 'error');
     }
