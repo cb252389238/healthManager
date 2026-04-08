@@ -376,7 +376,28 @@ function setupRecordForm() {
     initPicker('heartrate', 30, 200, document.getElementById('scroller-heartrate').dataset.value || 80);
     updateRecordHero();
 
-    document.getElementById('btn-save').addEventListener('click', async () => {
+    document.getElementById('btn-save').addEventListener('click', () => {
+        const systolic = parseInt(document.getElementById('scroller-systolic').dataset.value);
+        const diastolic = parseInt(document.getElementById('scroller-diastolic').dataset.value);
+        const heartrate = parseInt(document.getElementById('scroller-heartrate').dataset.value);
+
+        if (!systolic || !diastolic || !heartrate) {
+            showToast('请选择所有字段', 'info');
+            return;
+        }
+
+        document.getElementById('save-confirm-content').textContent = 
+            `收缩压 ${systolic} / 舒张压 ${diastolic} mmHg，心率 ${heartrate} bpm`;
+        document.getElementById('modal-save-confirm').classList.add('show');
+    });
+
+    document.getElementById('btn-cancel-save').addEventListener('click', () => {
+        document.getElementById('modal-save-confirm').classList.remove('show');
+    });
+
+    document.getElementById('btn-confirm-save').addEventListener('click', async () => {
+        document.getElementById('modal-save-confirm').classList.remove('show');
+        
         const systolic = parseInt(document.getElementById('scroller-systolic').dataset.value);
         const diastolic = parseInt(document.getElementById('scroller-diastolic').dataset.value);
         const heartrate = parseInt(document.getElementById('scroller-heartrate').dataset.value);

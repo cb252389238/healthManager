@@ -746,6 +746,10 @@ body.record-theme-active .nav-item svg {
     height: 28px;
 }
 
+.modal-icon-confirm {
+    background: linear-gradient(135deg, #67e89a 0%, #2fc778 100%);
+}
+
 .modal-title {
     font-size: 18px;
     font-weight: 700;
