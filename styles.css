@@ -711,6 +711,7 @@ body.record-theme-active .nav-item svg {
     z-index: 9998;
     align-items: center;
     justify-content: center;
+    padding: 16px;
 }
 
 .modal-overlay.show {
@@ -723,6 +724,8 @@ body.record-theme-active .nav-item svg {
     padding: 22px;
     width: 80%;
     max-width: 320px;
+    max-height: 80vh;
+    overflow-y: auto;
     border: 1px solid rgba(117, 205, 255, 0.24);
     box-shadow: 0 18px 40px rgba(77, 169, 255, 0.16);
     text-align: center;
@@ -758,10 +761,19 @@ body.record-theme-active .nav-item svg {
 }
 
 .modal-content {
-    font-size: 14px;
+    font-size: 13px;
     color: #6f8fad;
     margin-bottom: 12px;
-    line-height: 1.6;
+    line-height: 1.5;
+    word-break: break-word;
+    overflow-wrap: break-word;
+    white-space: pre-wrap;
+    text-align: left;
+    background: #f5fbff;
+    padding: 12px;
+    border-radius: 12px;
+    max-height: 200px;
+    overflow-y: auto;
 }
 
 .modal-note {

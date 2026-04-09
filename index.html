@@ -142,7 +142,6 @@
                 <button class="btn btn-secondary" id="btn-import">导入数据</button>
                 <input type="file" id="file-import" accept=".csv" style="display: none;">
             </div>
-            <div class="data-export-tip" id="data-export-tip"></div>
             <div id="record-list"></div>
             <div class="loading" id="loading" style="display: none;">加载中...</div>
             <div class="empty-state" id="empty" style="display: none;">暂无数据</div>
@@ -201,6 +200,23 @@
             <div class="modal-buttons">
                 <button class="btn btn-secondary" id="btn-cancel-save">取消</button>
                 <button class="btn" id="btn-confirm-save">确认保存</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="modal-export-result">
+        <div class="modal">
+            <div class="modal-icon modal-icon-export" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M20 6L9 17l-5-5"/>
+                </svg>
+            </div>
+            <div class="modal-title" id="export-result-title">导出成功</div>
+            <div class="modal-content" id="export-result-content">
+                /storage/emulated/0/Download/健康管家20260409103015.csv
+            </div>
+            <div class="modal-buttons">
+                <button class="btn" id="btn-confirm-export-result">确定</button>
             </div>
         </div>
     </div>

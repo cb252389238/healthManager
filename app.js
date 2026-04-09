@@ -13,7 +13,7 @@ if (window.Chart && window.ChartZoom) {
 }
 
 function isCapacitor() {
-    return window.Capacitor && window.Capacitor.isNative;
+    return !!(window.Capacitor && window.Capacitor.isNative);
 }
 
 function isCapacitorFilesystemReady() {
@@ -24,8 +24,8 @@ function getCapacitorDataDirectory() {
     return window.Capacitor?.Plugins?.Filesystem?.Directory?.Data;
 }
 
-function getCapacitorExportDirectory() {
-    return window.Capacitor?.Plugins?.Filesystem?.Directory?.Downloads;
+function getCapacitorDocumentsDirectory() {
+    return window.Capacitor?.Plugins?.Filesystem?.Directory?.Documents;
 }
 
 function getExportFileName() {
@@ -38,26 +38,12 @@ function getExportFileName() {
     return `健康管家${yyyy}${mm}${dd}${hh}${mi}.csv`;
 }
 
-function getExportLocationText() {
-    return isCapacitor() ? '/storage/emulated/0/Download' : '浏览器默认下载目录';
-}
-
-function renderExportTip() {
-    const exportTip = document.getElementById('data-export-tip');
-    if (!exportTip) return;
-
-    const fileExample = getExportFileName();
-    const exportLocationText = getExportLocationText();
-    exportTip.innerHTML = `导出文件名为 <code>${fileExample}</code>，保存路径：<code>${exportLocationText}</code>。${isCapacitor() ? '可直接在手机文件管理器的 Download 文件夹中查看。' : ''}`;
-}
-
 async function init() {
     await loadData();
     setupNavigation();
     setupRecordForm();
     setupAnalysis();
     setupDataPage();
-    renderExportTip();
     renderHomePage();
 }
 
@@ -464,6 +450,25 @@ function showToast(message, type = 'success') {
         toast.classList.remove('show');
         toastTimer = null;
     }, type === 'error' ? 2200 : 1800);
+}
+
+function showExportResult(isSuccess, message) {
+    const exportResultModal = document.getElementById('modal-export-result');
+    const exportResultTitle = document.getElementById('export-result-title');
+    const exportResultContent = document.getElementById('export-result-content');
+    const exportResultIcon = document.querySelector('#modal-export-result .modal-icon');
+    
+    if (isSuccess) {
+        exportResultTitle.textContent = '导出成功';
+        exportResultContent.textContent = message;
+        exportResultIcon.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>';
+    } else {
+        exportResultTitle.textContent = '导出失败';
+        exportResultContent.textContent = message;
+        exportResultIcon.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6L6 18"/><path d="M6 6l12 12"/></svg>';
+    }
+    
+    exportResultModal.classList.add('show');
 }
 
 function updateRecordHero() {
@@ -940,14 +945,35 @@ function setupDataPage() {
         }
 
         const exportFileName = getExportFileName();
-        const exportLocationText = getExportLocationText();
-        
-        if (isCapacitor()) {
-            await exportDataForCapacitor(exportFileName, exportLocationText);
+        const csv = toCSV(records);
+
+        if (window.AndroidFileSaver) {
+            const result = window.AndroidFileSaver.saveToDownloads(exportFileName, csv);
+            if (result && result.startsWith('success:')) {
+                const filePath = result.substring(8);
+                showExportResult(true, '导出成功！\n文件已保存到：\n' + filePath);
+            } else {
+                const errorMsg = result ? result.substring(7) : '未知错误';
+                showExportResult(false, '导出失败：\n' + errorMsg);
+            }
             return;
         }
-        
-        const csv = toCSV(records);
+
+        if (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.Filesystem) {
+            try {
+                const result = await window.Capacitor.Plugins.Filesystem.writeFile({
+                    path: exportFileName,
+                    data: csv,
+                    directory: 'DOCUMENTS',
+                    encoding: 'utf8'
+                });
+                showExportResult(true, '导出成功！\n文件已保存到：\n' + (result.uri || '应用文档目录'));
+            } catch (e) {
+                showExportResult(false, '导出失败：\n' + (e.message || '未知错误'));
+            }
+            return;
+        }
+
         const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
@@ -955,7 +981,7 @@ function setupDataPage() {
         a.download = exportFileName;
         a.click();
         URL.revokeObjectURL(url);
-        showToast(`导出成功：${exportFileName}，目录：${exportLocationText}`, 'success');
+        showExportResult(true, '浏览器默认下载目录/' + exportFileName);
     });
 
     document.getElementById('btn-import').addEventListener('click', () => {
@@ -1030,24 +1056,71 @@ function setupDataPage() {
         loadMoreData(true);
         showToast('数据导入成功，原数据已备份为: ' + backupName, 'success');
     });
+
+    document.getElementById('btn-confirm-export-result').addEventListener('click', () => {
+        document.getElementById('modal-export-result').classList.remove('show');
+    });
 }
 
-async function exportDataForCapacitor(exportFileName, exportLocationText) {
+async function exportDataForCapacitor(exportFileName) {
+    let debugInfo = [];
+    debugInfo.push('文件名: ' + exportFileName);
+
     try {
-        const { Filesystem } = window.Capacitor.Plugins;
-        const directory = getCapacitorExportDirectory();
         const csv = toCSV(records);
-        
-        await Filesystem.writeFile({
-            path: exportFileName,
-            data: csv,
-            directory,
-            encoding: 'utf8'
-        });
-        
-        showToast(`导出成功：${exportFileName}，文件已保存至：${exportLocationText}`, 'success');
-    } catch (e) {
-        showToast('导出失败: ' + e.message, 'error');
+        debugInfo.push('CSV数据长度: ' + csv.length);
+
+        debugInfo.push('AndroidFileSaver: ' + (typeof window.AndroidFileSaver !== 'undefined' ? '已定义' : '未定义'));
+
+        if (typeof window.AndroidFileSaver !== 'undefined' && window.AndroidFileSaver && typeof window.AndroidFileSaver.saveToDownloads === 'function') {
+            debugInfo.push('调用AndroidFileSaver.saveToDownloads...');
+            try {
+                const result = window.AndroidFileSaver.saveToDownloads(exportFileName, csv);
+                debugInfo.push('保存结果: ' + result);
+
+                if (result && result.startsWith('success:')) {
+                    const filePath = result.substring(8);
+                    debugInfo.push('导出成功!');
+                    debugInfo.push('文件路径: ' + filePath);
+                    showExportResult(true, debugInfo.join('\n'));
+                } else {
+                    const errorMsg = result ? result.substring(7) : '未知错误';
+                    debugInfo.push('导出失败: ' + errorMsg);
+                    showExportResult(false, debugInfo.join('\n'));
+                }
+            } catch (e) {
+                debugInfo.push('调用异常: ' + e.message);
+                showExportResult(false, debugInfo.join('\n'));
+            }
+        } else {
+            debugInfo.push('AndroidFileSaver不可用或方法不存在');
+            debugInfo.push('尝试使用Capacitor.Plugins.Filesystem...');
+
+            const Filesystem = window.Capacitor?.Plugins?.Filesystem;
+            if (Filesystem) {
+                debugInfo.push('Filesystem插件可用');
+
+                try {
+                    const result = await Filesystem.writeFile({
+                        path: exportFileName,
+                        data: csv,
+                        directory: 'DOCUMENTS',
+                        encoding: 'utf8'
+                    });
+                    debugInfo.push('Filesystem写入成功: ' + JSON.stringify(result));
+                    showExportResult(true, debugInfo.join('\n'));
+                } catch (fsErr) {
+                    debugInfo.push('Filesystem异常: ' + fsErr.message);
+                    showExportResult(false, debugInfo.join('\n'));
+                }
+            } else {
+                debugInfo.push('Filesystem插件也不可用');
+                showExportResult(false, debugInfo.join('\n'));
+            }
+        }
+    } catch (error) {
+        debugInfo.push('异常: ' + (error.message || '未知错误'));
+        showExportResult(false, debugInfo.join('\n'));
     }
 }
 
