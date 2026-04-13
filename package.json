@@ -6,6 +6,7 @@
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1",
     "build": "npm run copy:web",
+    "release": "bash scripts/release.sh",
     "copy:web": "mkdir -p dist && cp index.html app.js styles.css blood_pressure.csv dist/",
     "cap:copy": "npm run build && npx cap copy",
     "cap:sync": "npm run build && npx cap sync",
