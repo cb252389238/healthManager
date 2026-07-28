@@ -704,7 +704,7 @@ function renderChart() {
 
     const chartColors = {
         diastolic: '#62b8ff',
-        systolic: '#4f8dff',
+        systolic: '#ff6b6b',
         heartrate: '#57cfa2',
         grid: 'rgba(127, 181, 219, 0.18)',
         text: '#6f8fad',
@@ -784,7 +784,7 @@ function renderChart() {
                     label: '收缩压',
                     data: systolicData,
                     borderColor: chartColors.systolic,
-                    backgroundColor: 'rgba(79, 141, 255, 0.14)',
+                    backgroundColor: 'rgba(255, 107, 107, 0.14)',
                     pointBackgroundColor: '#ffffff',
                     pointBorderColor: chartColors.systolic,
                     pointBorderWidth: 2,
