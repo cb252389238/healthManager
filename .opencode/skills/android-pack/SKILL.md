@@ -43,14 +43,39 @@ Capacitor 构建的 Android 项目，纯 HTML/CSS/JS web 资产打包为 release
    fi
    ```
 
-2. **同步 web 资产到原生工程**
+2. **生成 Android 图标**
+
+   用 `icon/icon.png` 源图通过 `sharp` 生成各密度版本。
+
+   ```sh
+   node -e "
+   const sharp = require('sharp');
+   const path = require('path');
+   const sizes = {
+     'mipmap-mdpi': 48, 'mipmap-hdpi': 72, 'mipmap-xhdpi': 96,
+     'mipmap-xxhdpi': 144, 'mipmap-xxxhdpi': 192,
+   };
+   async function gen() {
+     for (const [dir, size] of Object.entries(sizes)) {
+       const d = path.join('android/app/src/main/res', dir);
+       await sharp('icon/icon.png').resize(size, size).toFile(path.join(d, 'ic_launcher.png'));
+       await sharp('icon/icon.png').resize(size, size).toFile(path.join(d, 'ic_launcher_round.png'));
+       const fg = Math.round(size * 108 / 48);
+       await sharp('icon/icon.png').resize(fg, fg).toFile(path.join(d, 'ic_launcher_foreground.png'));
+     }
+   }
+   gen();
+   "
+   ```
+
+3. **同步 web 资产到原生工程**
 
    ```sh
    npm run build
    npx cap sync android
    ```
 
-3. **签名配置**（仅首次）
+4. **签名配置**（仅首次）
 
    检查 `android/keystore.properties` 是否存在，不存在则生成：
 
@@ -75,17 +100,19 @@ Capacitor 构建的 Android 项目，纯 HTML/CSS/JS web 资产打包为 release
 
    检查 `android/app/build.gradle` 是否已有 `signingConfigs` 块，没有则添加（参照 zhouYiMaster 的写法）。
 
-4. **构建 APK**
+5. **构建 APK**
 
    ```sh
    cd android && ./gradlew assembleRelease
    ```
 
-5. **复制到项目根目录**
+6. **复制到项目根目录**
 
    ```sh
    cp android/app/build/outputs/apk/release/app-release.apk ../healthManager-release.apk
    ```
+
+   APK 内部资源由 AAPT2 混淆命名，用 `aapt2 dump resources` 或 `aapt list` 确认图标等资源已打包。
 
 ## 已知约束
 
