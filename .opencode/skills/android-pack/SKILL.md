@@ -12,34 +12,35 @@ Capacitor 构建的 Android 项目，纯 HTML/CSS/JS web 资产打包为 release
 1. **环境检查与设置**
 
    ```sh
-   # 检查 Node >= 20（Capacitor CLI 要求）
-   NODE_BIN=$(which node)
-   NODE_VER=$($NODE_BIN -v 2>/dev/null | sed 's/v//' | cut -d. -f1)
+   # 持久化工具目录（勿放 /tmp，重启会被清理）
+   TOOLS_DIR=/home/chengbang/tools
 
-   ORIG_PATH="$PATH"
+   # 检查 Node >= 20（Capacitor CLI 要求）
+   NODE_VER=$(node -v 2>/dev/null | sed 's/v//' | cut -d. -f1)
    if [ "$NODE_VER" -lt 20 ] 2>/dev/null; then
-       if [ ! -f /tmp/node-v22.14.0-linux-x64/bin/node ]; then
-           wget -q --timeout=180 -O /tmp/node22.tar.xz \
+       if [ ! -f "$TOOLS_DIR/node-v22.14.0-linux-x64/bin/node" ]; then
+           wget -q --timeout=180 -O "$TOOLS_DIR/node22.tar.xz" \
                https://nodejs.org/dist/v22.14.0/node-v22.14.0-linux-x64.tar.xz
-           tar xf /tmp/node22.tar.xz -C /tmp/
+           tar xf "$TOOLS_DIR/node22.tar.xz" -C "$TOOLS_DIR"
        fi
-       export PATH="/tmp/node-v22.14.0-linux-x64/bin:$PATH"
+       export PATH="$TOOLS_DIR/node-v22.14.0-linux-x64/bin:$PATH"
    fi
 
    # 检查 Java >= 21（Gradle 要求）
    if ! command -v java &>/dev/null; then
-       if [ ! -f /tmp/jdk-21.0.12+8/bin/java ]; then
-           wget -q --timeout=180 -O /tmp/jdk21.tar.gz \
+       if [ ! -f "$TOOLS_DIR/jdk-21/bin/java" ]; then
+           wget -q --timeout=180 -O "$TOOLS_DIR/jdk21.tar.gz" \
                https://corretto.aws/downloads/latest/amazon-corretto-21-x64-linux-jdk.tar.gz
-           tar xf /tmp/jdk21.tar.gz -C /tmp/
+           tar xf "$TOOLS_DIR/jdk21.tar.gz" -C "$TOOLS_DIR"
+           mv "$TOOLS_DIR"/amazon-corretto-* "$TOOLS_DIR/jdk-21"
        fi
-       export JAVA_HOME="/tmp/jdk-21.0.12+8"
+       export JAVA_HOME="$TOOLS_DIR/jdk-21"
        export PATH="$JAVA_HOME/bin:$PATH"
    fi
 
-   # Android SDK 路径（复用 zhouYiMaster 已存在的 SDK）
-   if [ -f /tmp/android-sdk/platforms/android-35/android.jar ]; then
-       echo "sdk.dir=/tmp/android-sdk" > android/local.properties
+   # Android SDK 路径（持久位置，勿用 /tmp）
+   if [ -f /home/chengbang/.local/android-sdk/platforms/android-35/android.jar ]; then
+       echo "sdk.dir=/home/chengbang/.local/android-sdk" > android/local.properties
    fi
    ```
 
@@ -81,7 +82,7 @@ Capacitor 构建的 Android 项目，纯 HTML/CSS/JS web 资产打包为 release
 
    ```sh
    if [ ! -f android/keystore.properties ]; then
-       export JAVA_HOME="/tmp/jdk-21.0.12+8"
+       export JAVA_HOME="/home/chengbang/tools/jdk-21"
        "$JAVA_HOME/bin/keytool" -genkeypair \
            -alias release -keyalg RSA -keysize 2048 -validity 10000 \
            -storetype PKCS12 \
@@ -117,7 +118,8 @@ Capacitor 构建的 Android 项目，纯 HTML/CSS/JS web 资产打包为 release
 ## 已知约束
 
 - `android/` 目录必须存在（`npx cap add android` 生成），已在 `.gitignore` 中
-- Android SDK 位于 `/tmp/android-sdk`（从 zhouYiMaster 项目共享）
+- Android SDK 位于 `/home/chengbang/.local/android-sdk`
+- Node 22 / JDK 21 工具链持久化在 `/home/chengbang/tools/`，**不要删除、不要放 /tmp**
 - 使用 debug keystore 签名（非生产证书），配置在 `android/keystore.properties`
 - Capacitor CLI v7.6.x + Core v8.3.0 版本不匹配，但不影响打包
 - `scripts/release.sh` 中的 `set -euo pipefail` 可能在旧版 bash 中报错，直接改跑 `./gradlew assembleRelease`
