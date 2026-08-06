@@ -666,6 +666,17 @@ function setupAnalysis() {
         chart.resetZoom();
         resetZoomBtn.classList.remove('show');
     });
+
+    document.querySelectorAll('.chart-legend-item').forEach(item => {
+        item.addEventListener('click', () => {
+            const index = parseInt(item.dataset.index);
+            if (!chart || !chart.data.datasets || index >= chart.data.datasets.length) return;
+            const visible = chart.isDatasetVisible(index);
+            chart.setDatasetVisibility(index, !visible);
+            chart.update();
+            item.classList.toggle('legend-hidden', visible);
+        });
+    });
 }
 
 function getDateRange() {
@@ -694,6 +705,28 @@ function getDateRange() {
     return { start, end };
 }
 
+function renderAnalysisSummary(filtered) {
+    const avgDiastolic = document.getElementById('avg-diastolic');
+    const avgSystolic = document.getElementById('avg-systolic');
+    const avgHeartrate = document.getElementById('avg-heartrate');
+    const countEl = document.getElementById('analysis-summary-count');
+    if (!avgDiastolic || !avgSystolic || !avgHeartrate || !countEl) return;
+
+    if (filtered.length === 0) {
+        avgDiastolic.textContent = '--';
+        avgSystolic.textContent = '--';
+        avgHeartrate.textContent = '--';
+        countEl.textContent = '该周期内暂无记录';
+        return;
+    }
+
+    const avg = arr => Math.round(arr.reduce((a, b) => a + b, 0) / arr.length);
+    avgDiastolic.textContent = avg(filtered.map(r => r.diastolic));
+    avgSystolic.textContent = avg(filtered.map(r => r.systolic));
+    avgHeartrate.textContent = avg(filtered.map(r => r.heartrate));
+    countEl.textContent = `共 ${filtered.length} 条记录`;
+}
+
 function renderChart() {
     const { start, end } = getDateRange();
     const resetZoomBtn = document.getElementById('btn-reset-zoom');
@@ -701,6 +734,7 @@ function renderChart() {
         const d = new Date(r.date);
         return d >= start && d <= end;
     });
+    renderAnalysisSummary(filtered);
 
     const chartColors = {
         diastolic: '#ffb300',
@@ -713,6 +747,13 @@ function renderChart() {
         tooltipTitle: '#1f4f7d',
         tooltipBody: '#587999'
     };
+
+    document.getElementById('dot-diastolic').style.backgroundColor = chartColors.diastolic;
+    document.getElementById('dot-systolic').style.backgroundColor = chartColors.systolic;
+    document.getElementById('dot-heartrate').style.backgroundColor = chartColors.heartrate;
+    document.querySelectorAll('.chart-legend-item.legend-hidden').forEach(item => {
+        item.classList.remove('legend-hidden');
+    });
 
     const ctx = document.getElementById('bp-chart').getContext('2d');
 
@@ -823,19 +864,7 @@ function renderChart() {
             },
             plugins: {
                 legend: {
-                    position: 'bottom',
-                    labels: {
-                        usePointStyle: true,
-                        pointStyle: 'circle',
-                        boxWidth: 10,
-                        boxHeight: 10,
-                        padding: 18,
-                        color: chartColors.text,
-                        font: {
-                            size: 12,
-                            weight: '600'
-                        }
-                    }
+                    display: false
                 },
                 tooltip: {
                     backgroundColor: chartColors.tooltipBg,
